@@ -23,10 +23,18 @@
   <parent>
     <groupId>org.lawfulevil.inventory</groupId>
     <artifactId>inventory-parent</artifactId>
-    <version>${revision}</version>
-    <relativePath>../inventory-parent/pom.xml</relativePath>
+    <version>0.0.1-SNAPSHOT</version>
+    <relativePath/>
   </parent>
   <artifactId>inventory-exporter</artifactId>
+  <version>${revision}</version>
+  <properties>
+    <!-- inventory-parent (which defines this) now lives OUTSIDE the
+         workspace, and Quarkus's bootstrap resolves workspace module
+         versions from raw poms — so ${revision} must be resolvable here.
+         -Drevision=X.Y.Z on the command line still overrides it. -->
+    <revision>0.0.1-SNAPSHOT</revision>
+  </properties>
   <name>${project.artifactId}</name>
   <description>Reference event consumer (VERTICLES.md stage 5): replays committed inventory facts from the audit_events cursor and exports item/label activity; the event bus, when enabled, is only a wake-up nudge</description>
   <url>${github.url.base}/${project.artifactId}</url>
