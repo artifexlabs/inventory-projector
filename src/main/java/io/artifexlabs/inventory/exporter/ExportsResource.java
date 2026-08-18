@@ -15,7 +15,7 @@
  * limitations under the License.
  * @formatter:on
  */
-package org.lawfulevil.inventory.exporter;
+package io.artifexlabs.inventory.exporter;
 
 import java.util.concurrent.CompletionStage;
 

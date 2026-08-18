@@ -15,7 +15,7 @@
  * limitations under the License.
  * @formatter:on
  */
-package org.lawfulevil.inventory.exporter;
+package io.artifexlabs.inventory.exporter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,9 +32,9 @@ import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.lawfulevil.inventory.impl.PgInventorySystem;
-import org.lawfulevil.inventory.impl.PgAudit;
-import org.lawfulevil.inventory.impl.Ulid;
+import io.artifexlabs.inventory.impl.PgInventorySystem;
+import io.artifexlabs.inventory.impl.PgAudit;
+import io.artifexlabs.inventory.impl.Ulid;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -112,7 +112,7 @@ public class ExportLoopTest {
       downtimeItems.add(await(inventory.createItem("drill-down-" + i, null, "tool")).getId());
     await(inventory.deleteItem(a.getId()));
     // non-exportable noise (only item.* and label.print are exported)
-    await(new PgAudit(pool).record(new org.lawfulevil.inventory.api.DefaultAuditEvent(Ulid.next(),
+    await(new PgAudit(pool).record(new io.artifexlabs.inventory.api.DefaultAuditEvent(Ulid.next(),
         java.time.Instant.now(), "drill", "user.create", "drill-noise", null)));
 
     // phase 3: restart = a fresh instance over the same durable cursor

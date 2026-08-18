@@ -15,9 +15,9 @@
  * limitations under the License.
  * @formatter:on
  */
-package org.lawfulevil.inventory.exporter;
+package io.artifexlabs.inventory.exporter;
 
-import org.lawfulevil.inventory.api.events.InventoryEvents;
+import io.artifexlabs.inventory.api.events.InventoryEvents;
 
 import io.quarkus.runtime.StartupEvent;
 import io.vertx.core.Vertx;

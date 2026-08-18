@@ -15,7 +15,7 @@
  * limitations under the License.
  * @formatter:on
  */
-package org.lawfulevil.inventory.exporter;
+package io.artifexlabs.inventory.exporter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -29,9 +29,9 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.lawfulevil.inventory.api.DefaultAuditEvent;
-import org.lawfulevil.inventory.api.events.InventoryEvents;
-import org.lawfulevil.inventory.impl.Ulid;
+import io.artifexlabs.inventory.api.DefaultAuditEvent;
+import io.artifexlabs.inventory.api.events.InventoryEvents;
+import io.artifexlabs.inventory.impl.Ulid;
 
 import io.vertx.core.Vertx;
 import io.vertx.core.VertxOptions;

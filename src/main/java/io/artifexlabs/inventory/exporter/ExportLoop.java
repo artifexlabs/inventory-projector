@@ -15,7 +15,7 @@
  * limitations under the License.
  * @formatter:on
  */
-package org.lawfulevil.inventory.exporter;
+package io.artifexlabs.inventory.exporter;
 
 import static java.util.Objects.requireNonNull;
 
@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.lawfulevil.inventory.api.AuditReader;
-import org.lawfulevil.inventory.impl.PgAudit;
+import io.artifexlabs.inventory.api.AuditReader;
+import io.artifexlabs.inventory.impl.PgAudit;
 
 import io.smallrye.mutiny.Uni;
 import io.vertx.mutiny.sqlclient.Pool;
