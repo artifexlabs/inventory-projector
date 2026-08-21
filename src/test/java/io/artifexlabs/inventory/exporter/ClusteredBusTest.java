@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import io.artifexlabs.inventory.api.DefaultAuditEvent;
 import io.artifexlabs.inventory.api.events.InventoryEvents;
-import io.artifexlabs.inventory.impl.Ulid;
+import io.artifexlabs.inventory.api.Ulid;
 
 import io.vertx.core.Vertx;
 import io.vertx.core.VertxOptions;

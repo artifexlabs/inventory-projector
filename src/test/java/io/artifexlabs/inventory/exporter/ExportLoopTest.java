@@ -34,7 +34,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import io.artifexlabs.inventory.impl.PgInventorySystem;
 import io.artifexlabs.inventory.impl.PgAudit;
-import io.artifexlabs.inventory.impl.Ulid;
+import io.artifexlabs.inventory.api.Ulid;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
