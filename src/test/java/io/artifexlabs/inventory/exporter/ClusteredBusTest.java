@@ -39,10 +39,9 @@ import io.vertx.core.json.JsonObject;
 import io.vertx.ext.cluster.infinispan.InfinispanClusterManager;
 
 /**
- * Stage 6 fabric gate (VERTICLES.md): two clustered Vert.x nodes — the same
- * vertx-infinispan + TCPPING stack the compose services use, over loopback —
- * form a cluster, and a fact published on one arrives on the other within
- * the sub-second budget.
+ * Stage 6 fabric gate (VERTICLES.md): two clustered Vert.x nodes — the same vertx-infinispan + TCPPING stack the
+ * compose services use, over loopback — form a cluster, and a fact published on one arrives on the other within the
+ * sub-second budget.
  */
 public class ClusteredBusTest {
 
@@ -67,8 +66,8 @@ public class ClusteredBusTest {
           });
       registered.get(30, TimeUnit.SECONDS);
 
-      var fact = new DefaultAuditEvent(Ulid.next(), Instant.now(), "cluster-test", "item.create",
-          "target-1", new JsonObject().put("name", "clustered"));
+      var fact = new DefaultAuditEvent(Ulid.next(), Instant.now(), "cluster-test", "item.create", "target-1",
+          new JsonObject().put("name", "clustered"));
       long publishedAt = System.nanoTime();
       producer.eventBus().publish(InventoryEvents.ADDRESS, InventoryEvents.toWire(fact));
 

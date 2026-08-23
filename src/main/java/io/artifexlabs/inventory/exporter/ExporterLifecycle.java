@@ -28,17 +28,16 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 /**
- * Wires the loop: periodic poll (the correctness path — poll-only mode needs
- * nothing else) plus, when {@code inventory.events.bus} is not {@code none},
- * a bus subscription that merely nudges the loop early. Live messages carry
- * no data into the export path; the audit table is the truth.
+ * Wires the loop: periodic poll (the correctness path — poll-only mode needs nothing else) plus, when
+ * {@code inventory.events.bus} is not {@code none}, a bus subscription that merely nudges the loop early. Live messages
+ * carry no data into the export path; the audit table is the truth.
  */
 @ApplicationScoped
 public class ExporterLifecycle {
 
   private static String config(String name, String defaultValue) {
-    return org.eclipse.microprofile.config.ConfigProvider.getConfig()
-        .getOptionalValue(name, String.class).orElse(defaultValue);
+    return org.eclipse.microprofile.config.ConfigProvider.getConfig().getOptionalValue(name, String.class)
+        .orElse(defaultValue);
   }
 
   @Inject

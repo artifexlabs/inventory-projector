@@ -49,10 +49,9 @@ import liquibase.database.jvm.JdbcConnection;
 import liquibase.resource.ClassLoaderResourceAccessor;
 
 /**
- * Stage 5 gate (VERTICLES.md): the kill-and-restart drill. Mutations made
- * while the exporter is "down" (no loop instance exists) all appear exactly
- * once after "restart" (a fresh loop instance over the same database), and a
- * second restart re-exports nothing.
+ * Stage 5 gate (VERTICLES.md): the kill-and-restart drill. Mutations made while the exporter is "down" (no loop
+ * instance exists) all appear exactly once after "restart" (a fresh loop instance over the same database), and a second
+ * restart re-exports nothing.
  */
 @Testcontainers(disabledWithoutDocker = true)
 public class ExportLoopTest {
@@ -126,13 +125,12 @@ public class ExportLoopTest {
     assertTrue(all.containsAll(afterFirst), "restart must not lose earlier exports");
 
     // every downtime mutation exported exactly once (PK dedupe + set math)
-    var actions = await(pool.query("SELECT action, count(*) AS c FROM exports GROUP BY action").execute()
-        .map(rs -> {
-          java.util.Map<String, Long> m = new java.util.HashMap<>();
-          for (Row r : rs)
-            m.put(r.getString("action"), r.getLong("c"));
-          return m;
-        }).subscribeAsCompletionStage());
+    var actions = await(pool.query("SELECT action, count(*) AS c FROM exports GROUP BY action").execute().map(rs -> {
+      java.util.Map<String, Long> m = new java.util.HashMap<>();
+      for (Row r : rs)
+        m.put(r.getString("action"), r.getLong("c"));
+      return m;
+    }).subscribeAsCompletionStage());
     assertEquals(14L, actions.get("item.create"));
     assertEquals(1L, actions.get("item.delete"));
     assertFalse(actions.containsKey("location.create"));

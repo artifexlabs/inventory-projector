@@ -33,8 +33,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
 /**
- * Observability over what has been exported — newest first. This service is
- * internal (private network); it exposes no mutations and holds no secrets.
+ * Observability over what has been exported — newest first. This service is internal (private network); it exposes no
+ * mutations and holds no secrets.
  */
 @Path("/exports")
 @Produces(MediaType.APPLICATION_JSON)
@@ -46,8 +46,8 @@ public class ExportsResource {
   @GET
   public CompletionStage<String> recent(@QueryParam("limit") @DefaultValue("50") int limit) {
     return this.pool
-        .preparedQuery("SELECT event_id, seq, action, target_id, exported_at FROM exports "
-            + "ORDER BY seq DESC LIMIT $1")
+        .preparedQuery(
+            "SELECT event_id, seq, action, target_id, exported_at FROM exports " + "ORDER BY seq DESC LIMIT $1")
         .execute(Tuple.of(Math.max(1, Math.min(limit, 500)))).map(rs -> {
           JsonArray out = new JsonArray();
           for (Row r : rs)
