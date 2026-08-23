@@ -15,7 +15,7 @@
  * limitations under the License.
  * @formatter:on
  */
-package io.artifexlabs.inventory.exporter;
+package io.artifexlabs.inventory.projector;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -49,12 +49,12 @@ import liquibase.database.jvm.JdbcConnection;
 import liquibase.resource.ClassLoaderResourceAccessor;
 
 /**
- * Stage 5 gate (VERTICLES.md): the kill-and-restart drill. Mutations made while the exporter is "down" (no loop
+ * Stage 5 gate (VERTICLES.md): the kill-and-restart drill. Mutations made while the projector is "down" (no loop
  * instance exists) all appear exactly once after "restart" (a fresh loop instance over the same database), and a second
- * restart re-exports nothing.
+ * restart re-projects nothing.
  */
 @Testcontainers(disabledWithoutDocker = true)
-public class ExportLoopTest {
+public class ProjectionLoopTest {
 
   @Container
   private final static PostgreSQLContainer<?> PG = new PostgreSQLContainer<>("postgres:16-alpine");
@@ -84,8 +84,8 @@ public class ExportLoopTest {
       pool.closeAndAwait();
   }
 
-  private static Set<String> exportedEventIds() throws Exception {
-    return await(pool.query("SELECT event_id FROM exports").execute().map(rs -> {
+  private static Set<String> projectedEventIds() throws Exception {
+    return await(pool.query("SELECT event_id FROM projections").execute().map(rs -> {
       Set<String> out = new HashSet<>();
       for (Row r : rs)
         out.add(r.getString("event_id"));
@@ -95,50 +95,51 @@ public class ExportLoopTest {
 
   @Test
   public void killAndRestartLosesNothingAndDuplicatesNothing() throws Exception {
-    // phase 1: exporter up, some activity flows through it
-    ExportLoop first = new ExportLoop(pool, "drill-exporter", 5);
+    // phase 1: projector up, some activity flows through it
+    ProjectionLoop first = new ProjectionLoop(pool, "drill-projector", 5);
     await(first.ensureTables());
     var a = await(inventory.createItem("drill-a", null, "tool"));
     var b = await(inventory.createItem("drill-b", null, "tool"));
     await(first.runOnce());
-    Set<String> afterFirst = exportedEventIds();
+    Set<String> afterFirst = projectedEventIds();
     assertEquals(2, afterFirst.size());
 
-    // phase 2: exporter is DOWN (no loop exists); the world keeps moving —
-    // more events than one page, including non-exportable location noise
+    // phase 2: projector is DOWN (no loop exists); the world keeps moving —
+    // more events than one page, including non-projectable location noise
     List<String> downtimeItems = new java.util.ArrayList<>();
     for (int i = 0; i < 12; i++)
       downtimeItems.add(await(inventory.createItem("drill-down-" + i, null, "tool")).getId());
     await(inventory.deleteItem(a.getId()));
-    // non-exportable noise (only item.* and label.print are exported)
+    // non-projectable noise (only item.* and label.print are projected)
     await(new PgAudit(pool).record(new io.artifexlabs.inventory.api.DefaultAuditEvent(Ulid.next(),
         java.time.Instant.now(), "drill", "user.create", "drill-noise", null)));
 
     // phase 3: restart = a fresh instance over the same durable cursor
-    ExportLoop second = new ExportLoop(pool, "drill-exporter", 5);
+    ProjectionLoop second = new ProjectionLoop(pool, "drill-projector", 5);
     await(second.ensureTables());
-    int exported = await(second.runOnce());
-    assertEquals(13, exported, "12 downtime creates + 1 delete, location noise excluded");
+    int projected = await(second.runOnce());
+    assertEquals(13, projected, "12 downtime creates + 1 delete, location noise excluded");
 
-    Set<String> all = exportedEventIds();
+    Set<String> all = projectedEventIds();
     assertEquals(15, all.size());
-    assertTrue(all.containsAll(afterFirst), "restart must not lose earlier exports");
+    assertTrue(all.containsAll(afterFirst), "restart must not lose earlier projections");
 
-    // every downtime mutation exported exactly once (PK dedupe + set math)
-    var actions = await(pool.query("SELECT action, count(*) AS c FROM exports GROUP BY action").execute().map(rs -> {
-      java.util.Map<String, Long> m = new java.util.HashMap<>();
-      for (Row r : rs)
-        m.put(r.getString("action"), r.getLong("c"));
-      return m;
-    }).subscribeAsCompletionStage());
+    // every downtime mutation projected exactly once (PK dedupe + set math)
+    var actions = await(
+        pool.query("SELECT action, count(*) AS c FROM projections GROUP BY action").execute().map(rs -> {
+          java.util.Map<String, Long> m = new java.util.HashMap<>();
+          for (Row r : rs)
+            m.put(r.getString("action"), r.getLong("c"));
+          return m;
+        }).subscribeAsCompletionStage());
     assertEquals(14L, actions.get("item.create"));
     assertEquals(1L, actions.get("item.delete"));
     assertFalse(actions.containsKey("location.create"));
 
-    // phase 4: a third restart with nothing new exports nothing
-    ExportLoop third = new ExportLoop(pool, "drill-exporter", 5);
+    // phase 4: a third restart with nothing new projects nothing
+    ProjectionLoop third = new ProjectionLoop(pool, "drill-projector", 5);
     assertEquals(0, await(third.runOnce()));
-    assertEquals(15, exportedEventIds().size());
+    assertEquals(15, projectedEventIds().size());
 
     // and item b from phase 1 was never duplicated across the restarts
     assertTrue(all.stream().anyMatch(afterFirst::contains));

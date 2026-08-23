@@ -28,11 +28,13 @@
     <relativePath/>
   </parent>
 
-  <artifactId>inventory-exporter</artifactId>
+  <artifactId>inventory-projector</artifactId>
   <version>${revision}</version>
 
   <name>${project.artifactId}</name>
-  <description>Reference event consumer (VERTICLES.md stage 5): replays committed inventory facts from the audit_events cursor and exports item/label activity; the event bus, when enabled, is only a wake-up nudge</description>
+  <description>Reference event consumer (VERTICLES.md stage 5): replays 
+  committed inventory facts from the audit_events cursor and emits item/label activity; 
+  the event bus, when enabled, is only a wake-up nudge</description>
   <url>${github.url.base}/${project.artifactId}</url>
 
   <scm>

@@ -1,6 +1,6 @@
-# Native image for inventory-exporter (no AWT — plain JSON/SQL service).
+# Native image for inventory-projector (no AWT — plain JSON/SQL service).
 # Build the runner first:
-#   mvn -pl inventory-exporter -am package -DskipTests -Dnative -Dquarkus.native.container-build=true
+#   mvn -pl inventory-projector -am package -DskipTests -Dnative -Dquarkus.native.container-build=true
 FROM quay.io/quarkus/ubi9-quarkus-micro-image:2.0
 WORKDIR /work/
 RUN chown 1001 /work && chmod "g+rwX" /work && chown 1001:root /work

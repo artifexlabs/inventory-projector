@@ -1,8 +1,8 @@
-# JVM image for inventory-exporter — used by the clustered-bus compose override
+# JVM image for inventory-projector — used by the clustered-bus compose override
 # (VERTICLES.md stage 6): the vertx-infinispan cluster manager is the one
 # component not yet proven under GraalVM native, so bus members run on the
 # JVM while everything else stays native.
-# Build the fast-jar first:  mvn -pl inventory-exporter -am package -DskipTests
+# Build the fast-jar first:  mvn -pl inventory-projector -am package -DskipTests
 FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.21
 ENV LANGUAGE='en_US:en'
 COPY --chown=185 target/quarkus-app/lib/ /deployments/lib/

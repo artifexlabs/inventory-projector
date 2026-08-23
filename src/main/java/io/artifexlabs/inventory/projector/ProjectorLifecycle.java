@@ -15,7 +15,7 @@
  * limitations under the License.
  * @formatter:on
  */
-package io.artifexlabs.inventory.exporter;
+package io.artifexlabs.inventory.projector;
 
 import io.artifexlabs.inventory.api.events.InventoryEvents;
 
@@ -30,10 +30,10 @@ import jakarta.inject.Singleton;
 /**
  * Wires the loop: periodic poll (the correctness path — poll-only mode needs nothing else) plus, when
  * {@code inventory.events.bus} is not {@code none}, a bus subscription that merely nudges the loop early. Live messages
- * carry no data into the export path; the audit table is the truth.
+ * carry no data into the projection path; the audit table is the truth.
  */
 @ApplicationScoped
-public class ExporterLifecycle {
+public class ProjectorLifecycle {
 
   private static String config(String name, String defaultValue) {
     return org.eclipse.microprofile.config.ConfigProvider.getConfig().getOptionalValue(name, String.class)
@@ -45,14 +45,14 @@ public class ExporterLifecycle {
 
   @Produces
   @Singleton
-  public ExportLoop exportLoop() {
-    return new ExportLoop(this.pool, config("inventory.exporter.consumer", "inventory-exporter"),
-        Integer.parseInt(config("inventory.exporter.page-size", "200")));
+  public ProjectionLoop projectionLoop() {
+    return new ProjectionLoop(this.pool, config("inventory.projector.consumer", "inventory-projector"),
+        Integer.parseInt(config("inventory.projector.page-size", "200")));
   }
 
-  void onStart(@Observes StartupEvent ev, ExportLoop loop, Vertx vertx) {
+  void onStart(@Observes StartupEvent ev, ProjectionLoop loop, Vertx vertx) {
     loop.ensureTables().toCompletableFuture().join();
-    long interval = Long.parseLong(config("inventory.exporter.poll-interval-ms", "2000"));
+    long interval = Long.parseLong(config("inventory.projector.poll-interval-ms", "2000"));
     vertx.setPeriodic(interval, t -> loop.runOnce());
     if (!"none".equals(config("inventory.events.bus", "none")))
       vertx.eventBus().consumer(InventoryEvents.ADDRESS, m -> loop.nudge());

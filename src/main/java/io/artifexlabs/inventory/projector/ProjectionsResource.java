@@ -15,7 +15,7 @@
  * limitations under the License.
  * @formatter:on
  */
-package io.artifexlabs.inventory.exporter;
+package io.artifexlabs.inventory.projector;
 
 import java.util.concurrent.CompletionStage;
 
@@ -33,12 +33,12 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
 /**
- * Observability over what has been exported — newest first. This service is internal (private network); it exposes no
+ * Observability over what has been projected — newest first. This service is internal (private network); it exposes no
  * mutations and holds no secrets.
  */
-@Path("/exports")
+@Path("/projections")
 @Produces(MediaType.APPLICATION_JSON)
-public class ExportsResource {
+public class ProjectionsResource {
 
   @Inject
   Pool pool;
@@ -47,13 +47,13 @@ public class ExportsResource {
   public CompletionStage<String> recent(@QueryParam("limit") @DefaultValue("50") int limit) {
     return this.pool
         .preparedQuery(
-            "SELECT event_id, seq, action, target_id, exported_at FROM exports " + "ORDER BY seq DESC LIMIT $1")
+            "SELECT event_id, seq, action, target_id, projected_at FROM projections " + "ORDER BY seq DESC LIMIT $1")
         .execute(Tuple.of(Math.max(1, Math.min(limit, 500)))).map(rs -> {
           JsonArray out = new JsonArray();
           for (Row r : rs)
             out.add(new JsonObject().put("eventId", r.getString("event_id")).put("seq", r.getLong("seq"))
                 .put("action", r.getString("action")).put("targetId", r.getString("target_id"))
-                .put("exportedAt", r.getOffsetDateTime("exported_at").toString()));
+                .put("projectedAt", r.getOffsetDateTime("projected_at").toString()));
           return out.encode();
         }).subscribeAsCompletionStage();
   }

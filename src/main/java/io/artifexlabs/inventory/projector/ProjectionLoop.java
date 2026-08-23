@@ -15,7 +15,7 @@
  * limitations under the License.
  * @formatter:on
  */
-package io.artifexlabs.inventory.exporter;
+package io.artifexlabs.inventory.projector;
 
 import static java.util.Objects.requireNonNull;
 
@@ -33,21 +33,21 @@ import io.vertx.mutiny.sqlclient.Tuple;
 
 /**
  * The consumer pattern from VERTICLES.md, reduced to its essentials: a durable cursor over {@code audit_events.seq},
- * drained in pages; every exportable fact ({@code item.*}, {@code label.print}) lands in the {@code exports} table
+ * drained in pages; every projectable fact ({@code item.*}, {@code label.print}) lands in the {@code projections} table
  * exactly once ({@code event_id} is the primary key, insert is ON CONFLICT DO NOTHING); the cursor advances in the SAME
  * transaction as the batch it covers, so a kill at any point replays at most one already-idempotent batch. The event
  * bus never feeds data into this loop — it only wakes it early ({@link #nudge()}); the table is the truth.
  */
-public class ExportLoop {
+public class ProjectionLoop {
 
   /** Consumer-private state; created on start, no shared migration needed. */
   private final static String CURSOR_TABLE = """
       CREATE TABLE IF NOT EXISTS consumer_cursors (
         consumer text PRIMARY KEY, seq bigint NOT NULL)""";
-  private final static String EXPORTS_TABLE = """
-      CREATE TABLE IF NOT EXISTS exports (
+  private final static String PROJECTIONS_TABLE = """
+      CREATE TABLE IF NOT EXISTS projections (
         event_id text PRIMARY KEY, seq bigint NOT NULL, action text NOT NULL,
-        target_id text NOT NULL, exported_at timestamptz NOT NULL DEFAULT now())""";
+        target_id text NOT NULL, projected_at timestamptz NOT NULL DEFAULT now())""";
 
   private final Pool pool;
   private final PgAudit audit;
@@ -55,7 +55,7 @@ public class ExportLoop {
   private final int pageSize;
   private final AtomicBoolean running = new AtomicBoolean();
 
-  public ExportLoop(Pool pool, String consumer, int pageSize) {
+  public ProjectionLoop(Pool pool, String consumer, int pageSize) {
     this.pool = requireNonNull(pool, "pool");
     this.audit = new PgAudit(pool);
     this.consumer = requireNonNull(consumer, "consumer");
@@ -63,17 +63,17 @@ public class ExportLoop {
   }
 
   public CompletionStage<Void> ensureTables() {
-    return this.pool.query(CURSOR_TABLE).execute().flatMap(v -> this.pool.query(EXPORTS_TABLE).execute())
+    return this.pool.query(CURSOR_TABLE).execute().flatMap(v -> this.pool.query(PROJECTIONS_TABLE).execute())
         .replaceWithVoid().subscribeAsCompletionStage();
   }
 
-  static boolean exportable(String action) {
+  static boolean projectable(String action) {
     return action.startsWith("item.") || action.equals("label.print");
   }
 
   /**
-   * Drain everything past the cursor; returns how many facts were exported. Reentrant calls while a drain is in flight
-   * return 0 immediately — the running drain will see their rows anyway.
+   * Drain everything past the cursor; returns how many facts were projected. Reentrant calls while a drain is in
+   * flight return 0 immediately — the running drain will see their rows anyway.
    */
   public CompletionStage<Integer> runOnce() {
     if (!this.running.compareAndSet(false, true))
@@ -81,11 +81,11 @@ public class ExportLoop {
     return drain(0).subscribeAsCompletionStage().whenComplete((r, t) -> this.running.set(false));
   }
 
-  private Uni<Integer> drain(int exportedSoFar) {
+  private Uni<Integer> drain(int projectedSoFar) {
     return cursor().flatMap(cur -> Uni.createFrom().completionStage(this.audit.since(cur, this.pageSize))
-        .flatMap(page -> page.isEmpty() ? Uni.createFrom().item(exportedSoFar)
-            : exportBatch(page).flatMap(n -> page.size() < this.pageSize ? Uni.createFrom().item(exportedSoFar + n)
-                : drain(exportedSoFar + n))));
+        .flatMap(page -> page.isEmpty() ? Uni.createFrom().item(projectedSoFar)
+            : projectBatch(page).flatMap(n -> page.size() < this.pageSize ? Uni.createFrom().item(projectedSoFar + n)
+                : drain(projectedSoFar + n))));
   }
 
   private Uni<Long> cursor() {
@@ -97,13 +97,13 @@ public class ExportLoop {
         });
   }
 
-  /** One page: idempotent export inserts + cursor advance, one transaction. */
-  private Uni<Integer> exportBatch(List<AuditReader.SequencedEvent> page) {
+  /** One page: idempotent projection inserts + cursor advance, one transaction. */
+  private Uni<Integer> projectBatch(List<AuditReader.SequencedEvent> page) {
     long last = page.get(page.size() - 1).seq();
-    List<Tuple> rows = page.stream().filter(se -> exportable(se.event().getAction()))
+    List<Tuple> rows = page.stream().filter(se -> projectable(se.event().getAction()))
         .map(se -> Tuple.of(se.event().getId(), se.seq(), se.event().getAction(), se.event().getTargetId())).toList();
     return this.pool.withTransaction(conn -> (rows.isEmpty() ? Uni.createFrom().voidItem() : conn.preparedQuery("""
-        INSERT INTO exports (event_id, seq, action, target_id)
+        INSERT INTO projections (event_id, seq, action, target_id)
         VALUES ($1, $2, $3, $4) ON CONFLICT (event_id) DO NOTHING""").executeBatch(rows).replaceWithVoid())
         .flatMap(v -> conn.preparedQuery("""
             INSERT INTO consumer_cursors (consumer, seq) VALUES ($1, $2)
