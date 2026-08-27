@@ -72,8 +72,8 @@ public class ProjectionLoop {
   }
 
   /**
-   * Drain everything past the cursor; returns how many facts were projected. Reentrant calls while a drain is in
-   * flight return 0 immediately — the running drain will see their rows anyway.
+   * Drain everything past the cursor; returns how many facts were projected. Reentrant calls while a drain is in flight
+   * return 0 immediately — the running drain will see their rows anyway.
    */
   public CompletionStage<Integer> runOnce() {
     if (!this.running.compareAndSet(false, true))
